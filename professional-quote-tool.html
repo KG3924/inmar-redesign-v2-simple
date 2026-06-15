@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>In-Mar • Professional Quote Tool (Internal)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    body { font-family: 'Inter', system_ui, sans-serif; }
+    .heading-font { font-family: 'Space Grotesk', 'Inter', system_ui, sans-serif; font-weight: 600; letter-spacing: -0.025em; }
+    .quote-preview { font-family: system-ui, -apple-system, sans-serif; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #quote-preview, #quote-preview * { visibility: visible !important; }
+      #quote-preview { position: absolute !important; left: 0; top: 0; width: 100%; box-shadow: none !important; border: none !important; padding: 20px !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50">
+  <div class="bg-amber-900 text-amber-100 text-xs py-1.5">
+    <div class="max-w-screen-2xl mx-auto px-6 flex items-center justify-between">
+      <div><strong>INTERNAL ONLY</strong> — Professional Quote Tool • Not for customer distribution</div>
+      <div class="text-[10px]">Save this file locally or host privately • Works offline after initial load</div>
+    </div>
+  </div>
+
+  <div class="max-w-screen-2xl mx-auto px-6 pt-6">
+    <div class="flex items-center gap-3 mb-2">
+      <img src="assets/images/logos/inmarlogolarge.jpg" alt="In-Mar Systems & Solutions" class="h-12 w-auto">
+      <div>
+        <div class="heading-font text-2xl font-semibold tracking-tighter">Professional Quote Tool</div>
+        <div class="text-sm text-slate-600">Generate clean, branded In-Mar quotes from DIBBS or manual data</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-screen-2xl mx-auto px-6 pt-4 grid lg:grid-cols-5 gap-6">
+    <!-- Form -->
+    <div class="lg:col-span-2">
+      <div class="bg-white border rounded-3xl p-5 shadow-sm">
+        <div class="mb-4">
+          <label class="block text-xs font-medium text-slate-500 mb-1">Quick load from DIBBS example (optional)</label>
+          <select id="dibbs-picker" class="w-full border px-3 py-2 rounded-2xl text-sm bg-white">
+            <option value="">— Select a solicitation to prefill —</option>
+          </select>
+          <div class="text-[10px] text-slate-400 mt-1">Populates solicitation, NSN, and description. Fill price and other details manually.</div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Quote #</label>
+            <input id="q-number" type="text" class="w-full border px-3 py-2 rounded-2xl text-sm" value="Q-2026-001">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Date</label>
+            <input id="q-date" type="date" class="w-full border px-3 py-2 rounded-2xl text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Valid Until</label>
+            <input id="q-valid" type="date" class="w-full border px-3 py-2 rounded-2xl text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Project / Vessel</label>
+            <input id="q-project" type="text" class="w-full border px-3 py-2 rounded-2xl text-sm" placeholder="e.g. USCG Cutter">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Solicitation No.</label>
+            <input id="q-sol" type="text" class="w-full border px-3 py-2 rounded-2xl text-sm font-mono" placeholder="e.g. SPE7M4-26-T-464-9332">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">NSN</label>
+            <input id="q-nsn" type="text" class="w-full border px-3 py-2 rounded-2xl text-sm font-mono" placeholder="e.g. 2090-01-464-9332">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Part Number (P/N)</label>
+            <input id="q-pn" type="text" class="w-full border px-3 py-2 rounded-2xl text-sm" placeholder="e.g. 464-9332">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Product Name / Description</label>
+            <input id="q-name" type="text" class="w-full border px-3 py-2 rounded-2xl text-sm" placeholder="e.g. Rigid Blade">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Unit Price</label>
+            <input id="q-price" type="text" class="w-full border px-3 py-2 rounded-2xl text-sm" placeholder="e.g. $245.00">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Delivery Window</label>
+            <input id="q-delivery" type="text" class="w-full border px-3 py-2 rounded-2xl text-sm" value="4-6 weeks ARO">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">FOB</label>
+            <input id="q-fob" type="text" class="w-full border px-3 py-2 rounded-2xl text-sm" value="Gonzales, LA">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Payment Terms</label>
+            <input id="q-payment" type="text" class="w-full border px-3 py-2 rounded-2xl text-sm" value="50% with order, balance prior to dispatch">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Prepared By</label>
+            <input id="q-by" type="text" class="w-full border px-3 py-2 rounded-2xl text-sm" value="Glynn Grantham">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-500 mb-1">Notes (optional)</label>
+            <textarea id="q-notes" rows="2" class="w-full border px-3 py-2 rounded-2xl text-sm" placeholder="Any special terms, lead time notes, or additional information..."></textarea>
+          </div>
+        </div>
+
+        <div class="mt-5 flex flex-wrap gap-3">
+          <button onclick="generatePreview()" 
+                  class="px-6 py-2.5 bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold rounded-2xl flex items-center gap-2">
+            <i class="fa-solid fa-file-lines"></i>
+            <span>Generate / Update Preview</span>
+          </button>
+          <button onclick="clearForm()" 
+                  class="px-5 py-2.5 border text-sm rounded-2xl hover:bg-slate-50">
+            Clear Form
+          </button>
+          <button onclick="printQuote()" 
+                  class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-2xl flex items-center gap-2 ml-auto">
+            <i class="fa-solid fa-print"></i>
+            <span>Print / Save as PDF</span>
+          </button>
+        </div>
+        <div class="text-[10px] text-slate-500 mt-2">In the print dialog: click "More settings" and uncheck "Headers and footers" for the cleanest output. The new window print helps avoid extra browser UI.</div>
+      </div>
+
+      <div class="mt-3 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-2xl p-3">
+        This is a standalone internal tool. Save this .html file (File → Save Page As or just keep the file). Open it any time in a browser. No server or internet required after the first Tailwind CDN load. 
+        If you ever see raw JavaScript code below the footer after editing, the file got corrupted during the edit — just replace it with a fresh copy of this tool.
+      </div>
+    </div>
+
+    <!-- Live Preview -->
+    <div class="lg:col-span-3">
+      <div class="bg-white border rounded-3xl shadow-sm overflow-hidden">
+        <div class="px-4 py-2 bg-slate-100 text-xs font-medium text-slate-600 flex items-center justify-between border-b">
+          <div>Live Preview (what prints)</div>
+          <button onclick="printQuote()" class="text-sky-600 hover:underline text-xs flex items-center gap-1"><i class="fa-solid fa-print"></i> Print this preview</button>
+        </div>
+        <div id="quote-preview" class="quote-preview p-6 bg-white text-slate-900 text-sm">
+          <div class="text-slate-400 italic text-center py-8">Fill the form (or pick a DIBBS example) and click "Generate / Update Preview" to see the branded quote here.</div>
+        </div>
+      </div>
+      <div class="text-[10px] text-slate-400 mt-2 px-1">The on-screen preview and the printed/PDF version should now match closely. Print opens a clean new window (Tailwind + fallbacks ensure proper sizing and layout).</div>
+    </div>
+  </div>
+
+  <footer class="max-w-screen-2xl mx-auto px-6 py-6 mt-8 text-[10px] text-slate-400 border-t">
+    In-Mar Systems &amp; Solutions • Internal Quote Tool • Data stays in your browser only. Not connected to any backend.
+  </footer>
+
+  <script>
+    // Full DIBBS examples for the picker (expanded for useful pre-fills)
+    var dibbsExamples = [
+      {sol: "SPE7M4-26-T-464-9332", nsn: "2090-01-464-9332", type: "Rigid Blade"},
+      {sol: "SPE7M4-26-T-438-0088", nsn: "2090-01-438-0088", type: "Windshield Wiper Blade"},
+      {sol: "SPE7M4-26-T-463-6326", nsn: "2090-01-463-6326", type: "Type D Mk 5"},
+      {sol: "SPE7M4-26-T-465-7134", nsn: "2090-01-465-7134", type: "Type D Mk 5"},
+      {sol: "SPE7M4-26-T-494-6908", nsn: "2090-01-494-6908", type: "Rigid Blade"},
+      {sol: "SPE7M4-26-T-494-7224", nsn: "2090-01-494-7224", type: "Motor"},
+      {sol: "SPE7M4-26-T-506-2054", nsn: "2090-01-506-2054", type: "Type C Wiper Assembly"},
+      {sol: "SPE7M4-26-T-506-2060", nsn: "2090-01-506-2060", type: "Type C-Twin"},
+      {sol: "SPE7M4-26-T-509-6710", nsn: "2090-01-509-6710", type: "Wiper Assembly-Single"},
+      {sol: "SPE7M4-26-T-509-6712", nsn: "2090-01-509-6712", type: "Wiper Assembly"},
+      {sol: "SPE7M4-26-T-514-8023", nsn: "2090-01-514-8023", type: "1850 Wiper System"},
+      {sol: "SPE7M4-26-T-572-9473", nsn: "2090-01-572-9473", type: "Pantograph Arm 600mm"},
+      {sol: "SPE7M4-26-T-605-1268", nsn: "2090-01-605-1268", type: "1770 Seaserpent"},
+      {sol: "SPE7M4-26-T-669-2339", nsn: "2090-01-669-2339", type: "500mm HD Wiper Blade Assembly"},
+      {sol: "SPE7M4-26-T-714-5607", nsn: "2090-01-714-5607", type: "Wiper Assembly-Single"},
+      {sol: "SPE7L1-26-T-3030-140-9212", nsn: "3030-01-140-9212", type: "V Belt"},
+      {sol: "SPE7L5-26-T-3030-464-7727", nsn: "3030-01-464-7727", type: "V Belt"},
+      {sol: "SPE7L1-26-T-3030-506-1092", nsn: "3030-01-506-1092", type: "V Belt"},
+      {sol: "SPE7M4-26-T-6105-469-3030", nsn: "6105-01-469-3030", type: "Window Wiper Motor"},
+      {sol: "SPE7M4-26-T-6110-461-8872b", nsn: "6110-01-461-8872", type: "Controller"}
+    ];
+
+    function populateDibbsPicker() {
+      var sel = document.getElementById('dibbs-picker');
+      if (!sel) return;
+      dibbsExamples.forEach(function(ex) {
+        var opt = document.createElement('option');
+        opt.value = JSON.stringify(ex);
+        opt.textContent = ex.sol + ' — ' + ex.nsn + ' — ' + ex.type;
+        sel.appendChild(opt);
+      });
+      sel.onchange = function() {
+        if (!sel.value) return;
+        try {
+          var ex = JSON.parse(sel.value);
+          var solEl = document.getElementById('q-sol');
+          var nsnEl = document.getElementById('q-nsn');
+          var nameEl = document.getElementById('q-name');
+          if (solEl) solEl.value = ex.sol || '';
+          if (nsnEl) nsnEl.value = ex.nsn || '';
+          if (nameEl) nameEl.value = ex.type || '';
+          generatePreview();
+        } catch(e){}
+      };
+    }
+
+    function setDefaultDate() {
+      var d = document.getElementById('q-date');
+      if (d && !d.value) d.value = new Date().toISOString().split('T')[0];
+    }
+
+    function generatePreview() {
+      try {
+        var data = {
+          number: document.getElementById('q-number').value || 'Q-XXXX-001',
+          date: document.getElementById('q-date').value || new Date().toISOString().split('T')[0],
+          valid: document.getElementById('q-valid').value || '',
+          project: document.getElementById('q-project').value || '',
+          sol: document.getElementById('q-sol').value || '',
+          nsn: document.getElementById('q-nsn').value || '',
+          pn: document.getElementById('q-pn').value || '',
+          name: document.getElementById('q-name').value || 'Product',
+          price: document.getElementById('q-price').value || '',
+          delivery: document.getElementById('q-delivery').value || '',
+          fob: document.getElementById('q-fob').value || '',
+          payment: document.getElementById('q-payment').value || '50% with order, balance prior to dispatch',
+          by: document.getElementById('q-by').value || '',
+          notes: document.getElementById('q-notes').value || ''
+        };
+
+        var preview = document.getElementById('quote-preview');
+        if (!preview) return;
+
+        var total = data.price || '—';
+
+        preview.innerHTML = 
+          '<div class="flex items-start justify-between border-b pb-4 mb-5">' +
+            '<div>' +
+              '<img src="assets/images/logos/inmarlogolarge.jpg" alt="In-Mar Systems & Solutions" style="height: 48px; width: auto; max-height: 60px; display: block;">' +
+              '<div class="text-xs text-slate-600">3011 S. Ruby Ave, Gonzales, LA 70737</div>' +
+              '<div class="text-xs text-slate-600">(225) 430-9111 • info@inmarsystems.com</div>' +
+            '</div>' +
+            '<div class="text-right">' +
+              '<div class="text-3xl font-semibold tracking-tighter">QUOTE</div>' +
+              '<div class="text-sm mt-1">' +
+                '<span class="font-medium">Quote #:</span> <span class="font-mono">' + data.number + '</span><br>' +
+                '<span class="font-medium">Date:</span> ' + data.date + '<br>' +
+                '<span class="font-medium">Valid Until:</span> ' + (data.valid || '—') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm mb-5">' +
+            '<div><span class="font-medium text-slate-500">Project / Vessel:</span> ' + (data.project || '—') + '</div>' +
+            '<div><span class="font-medium text-slate-500">Solicitation:</span> <span class="font-mono">' + (data.sol || '—') + '</span></div>' +
+            '<div><span class="font-medium text-slate-500">NSN:</span> <span class="font-mono">' + (data.nsn || '—') + '</span></div>' +
+            '<div><span class="font-medium text-slate-500">P/N:</span> ' + (data.pn || '—') + '</div>' +
+            '<div><span class="font-medium text-slate-500">Prepared By:</span> ' + (data.by || '—') + '</div>' +
+            '<div class="sm:col-span-2"><span class="font-medium text-slate-500">Payment Terms:</span> ' + data.payment + '</div>' +
+          '</div>' +
+
+          '<table class="w-full border border-slate-300 text-sm mb-5">' +
+            '<thead>' +
+              '<tr class="bg-slate-100">' +
+                '<th class="py-2 px-3 text-left font-medium">NSN</th>' +
+                '<th class="py-2 px-3 text-left font-medium">P/N</th>' +
+                '<th class="py-2 px-3 text-left font-medium">Description</th>' +
+                '<th class="py-2 px-3 text-right font-medium">Unit Price</th>' +
+                '<th class="py-2 px-3 text-right font-medium">Total</th>' +
+              '</tr>' +
+            '</thead>' +
+            '<tbody>' +
+              '<tr>' +
+                '<td class="py-2 px-3 border-t font-mono">' + (data.nsn || '—') + '</td>' +
+                '<td class="py-2 px-3 border-t">' + (data.pn || '—') + '</td>' +
+                '<td class="py-2 px-3 border-t">' + data.name + '</td>' +
+                '<td class="py-2 px-3 border-t text-right">' + (data.price || '—') + '</td>' +
+                '<td class="py-2 px-3 border-t text-right font-medium">' + total + '</td>' +
+              '</tr>' +
+            '</tbody>' +
+          '</table>' +
+
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 text-sm mb-5">' +
+            '<div><span class="font-medium text-slate-500">Delivery Window:</span> ' + (data.delivery || '—') + '</div>' +
+            '<div><span class="font-medium text-slate-500">FOB:</span> ' + (data.fob || '—') + '</div>' +
+          '</div>' +
+
+          '<div class="mb-5">' +
+            '<div class="font-medium text-slate-500 text-sm mb-1">Notes</div>' +
+            '<div class="text-sm bg-slate-50 border rounded p-3 min-h-[60px] whitespace-pre-line">' + (data.notes || 'No additional notes.') + '</div>' +
+          '</div>' +
+
+          '<div class="border-t pt-4 text-xs">' +
+            '<div class="text-center mt-1">Thank you for your business.</div>' +
+          '</div>';
+
+      } catch (err) {
+        var preview = document.getElementById('quote-preview');
+        if (preview) preview.innerHTML = '<div class="text-red-600 p-4">Error generating preview. Check the form values or reload the page. ' + err + '</div>';
+      }
+    }
+
+    function clearForm() {
+      ['q-number','q-date','q-valid','q-project','q-sol','q-nsn','q-pn','q-name','q-price','q-delivery','q-fob','q-payment','q-by','q-notes'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      var num = document.getElementById('q-number'); if (num) num.value = 'Q-2026-001';
+      var by = document.getElementById('q-by'); if (by) by.value = 'Glynn Grantham';
+      var deliv = document.getElementById('q-delivery'); if (deliv) deliv.value = '4-6 weeks ARO';
+      var fob = document.getElementById('q-fob'); if (fob) fob.value = 'Gonzales, LA';
+      var pay = document.getElementById('q-payment'); if (pay) pay.value = '50% with order, balance prior to dispatch';
+      var prev = document.getElementById('quote-preview');
+      if (prev) prev.innerHTML = '<div class="text-slate-400 italic text-center py-8">Form cleared. Fill details and click Generate / Update Preview.</div>';
+    }
+
+    function printQuote() {
+      var content = document.getElementById('quote-preview');
+      if (!content) return;
+
+      var printWindow = window.open('', '_blank');
+
+      // Build a self-contained document with Tailwind so classes (h-*, grid, text-*, border, p-*, etc.)
+      // render exactly like the on-screen preview. Without it the logo goes full size and layout collapses.
+      var html = 
+        '<!DOCTYPE html>' +
+        '<html>' +
+          '<head>' +
+            '<meta charset="UTF-8">' +
+            '<title>In-Mar Quote</title>' +
+            '<script src="https://cdn.tailwindcss.com"><\/script>' +
+            '<style>' +
+              'body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: white; margin: 0; padding: 0; }' +
+              '@media print {' +
+                '@page { margin: 0.5in; size: letter; }' +
+                'body { margin: 0; padding: 0; }' +
+                '#quote-preview { box-shadow: none !important; border: none !important; padding: 16px !important; width: 100% !important; max-width: 100% !important; }' +
+              '}' +
+              /* Fallback / safety styles in case Tailwind loads slowly or partially */
+              '#quote-preview { font-size: 11pt; line-height: 1.35; }' +
+              '#quote-preview img { max-height: 60px !important; width: auto !important; display: block; }' +
+              '#quote-preview .text-3xl { font-size: 22pt !important; font-weight: 600; }' +
+              '#quote-preview table { border-collapse: collapse; width: 100%; }' +
+              '#quote-preview th, #quote-preview td { border: 1px solid #64748b; padding: 6px 8px; }' +
+              '#quote-preview .border-t { border-top: 1px solid #64748b; }' +
+              '#quote-preview .bg-slate-100 { background-color: #f1f5f9; }' +
+              '#quote-preview .text-sm { font-size: 10pt !important; }' +
+              '#quote-preview .text-xs { font-size: 9pt !important; }' +
+            '</style>' +
+          '</head>' +
+          '<body>' +
+            content.outerHTML +
+            '<script>' +
+              'if (window.tailwind && window.tailwind.config) {' +
+                '/* Tailwind already processed by CDN */' +
+              '}' +
+            '<\/script>' +
+          '</body>' +
+        '</html>';
+
+      printWindow.document.write(html);
+      printWindow.document.close();
+
+      // Give Tailwind CDN time to load + process classes before printing.
+      // 700-900ms is usually reliable for this use case.
+      setTimeout(function() {
+        try {
+          printWindow.focus();
+          printWindow.print();
+        } catch(e) {
+          // If blocked or timing issue, user can manually print the new tab
+        }
+      }, 750);
+    }
+
+    // Boot
+    window.onload = function() {
+      populateDibbsPicker();
+      setDefaultDate();
+
+      // Show a starter preview immediately so the tool feels alive
+      // You can remove this line if you prefer a blank start
+      setTimeout(function() {
+        var hasData = document.getElementById('q-sol').value || document.getElementById('q-name').value;
+        if (!hasData) {
+          // optional starter
+          document.getElementById('q-name').value = 'Rigid Blade';
+          document.getElementById('q-sol').value = 'SPE7M4-26-T-464-9332';
+          document.getElementById('q-nsn').value = '2090-01-464-9332';
+        }
+        generatePreview();
+      }, 50);
+    };
+
+    // Keyboard nicety: Cmd/Ctrl + Enter in form generates
+    document.addEventListener('keydown', function(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        generatePreview();
+        e.preventDefault();
+      }
+    });
+  </script>
+</body>
+</html>

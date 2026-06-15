@@ -12,7 +12,7 @@ Professional, functional multi-page static website for In-Mar Systems / In-Mar S
 - Products dropdown is stable (hover persists with delay via shared JS).
 - Full mobile support everywhere: hamburger button + slide-in style #mobile-menu with complete navigation (all subpages + top level).
 - Gallery: master collection + three dedicated sub-galleries (wipergallery, ffsgallery, alugallery) as distinct sections. Photos open in clean full lightbox (no download/window). Anchor links to #master etc.
-- Resources: reorganized Catalogs/Data Sheets/References by logical categories (Wipers incl. straight/pant/pend + printable window data, Controllers, Wash, Clear View, FFS, Seating, Reference lists, etc.). DIBBS section with keyword search + type filters (derived from filenames), 2090/3030 prefix notes.
+- Resources: reorganized Catalogs/Data Sheets/References by logical categories (Wipers incl. straight/pant/pend + printable window data, Controllers, Wash, FFS, Seating, Reference lists, etc.). DIBBS section with keyword search + type filters (derived from filenames), 2090/3030 prefix notes.
 - Product subpages: detailed blurbs + inline clickable brochures/specs next to relevant models (no giant bottom lists except where space-appropriate). FFS links to fifisystems.com.
 - Quote request modal (demo) available on every page via "Request Quote".
 - Window Data Submission Tool (interactive form that feeds structured data for quotes).
@@ -21,7 +21,7 @@ Professional, functional multi-page static website for In-Mar Systems / In-Mar S
 ## Pages
 - `index.html` — Hero slideshow (curated 18 photos), trust signals, product teasers, Window Data Tool promo.
 - `products.html` — Overview + direct subpage links + wiper controller notes + footer links.
-- Subpages: straight-line-wipers, pantograph-pendulum-wipers, wiper-controllers, wash-systems, clear-view-screens, fire-fighting-systems, alu-seating-rails, solar-solve-shades, nijhuis-pumps.
+- Subpages: straight-line-wipers, pantograph-pendulum-wipers, wiper-controllers, wash-systems, fire-fighting-systems, alu-seating-rails, solar-solve-shades, nijhuis-pumps.
 - `gallery.html` — Full master + separate product sub-galleries with filters and lightbox.
 - `resources.html` — News/press, DIBBS interactive table, categorized downloads.
 - `about.html`, `contact.html`, `window-data-submission-tool.html`.
