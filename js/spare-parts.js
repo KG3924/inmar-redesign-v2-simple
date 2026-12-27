@@ -166,44 +166,10 @@
     return { text: text, icon: inStock ? 'fa-solid fa-circle-check' : 'fa-solid fa-phone' };
   }
 
-  function detail(dl, label, value) {
-    var v = clean(value);
-    if (!v) return;
-    var row = el('div', 'flex gap-2');
-    row.appendChild(el('dt', 'w-20 shrink-0 text-slate-500', label));
-    row.appendChild(el('dd', 'min-w-0 break-words', v));
-    dl.appendChild(row);
-  }
-
-  function partCard(part) {
-    var li = el('li', 'border rounded-2xl p-4 flex flex-col');
-    var pn = clean(part.part_number);
-
-    var head = el('div', 'flex items-start justify-between gap-2');
-    var title = el('div', 'min-w-0');
-    title.appendChild(el('div', 'text-[11px] uppercase tracking-wider text-slate-500', 'Part number'));
-    title.appendChild(el('div', 'font-semibold text-base break-words', pn));
-    head.appendChild(title);
-    var cat = clean(part.category);
-    if (cat) head.appendChild(el('span', 'shrink-0 text-[11px] font-semibold border border-slate-300 rounded-full px-2 py-0.5 text-slate-700', cat));
-    li.appendChild(head);
-
-    var desc = clean(part.web_description);
-    if (desc) li.appendChild(el('p', 'mt-2 text-sm text-slate-700 break-words', desc));
-
-    var dl = el('dl', 'mt-3 space-y-1 text-sm');
-    detail(dl, 'Fits', part.fits);
-    detail(dl, 'Lead time', part.lead_time);
-    li.appendChild(dl);
-
-    var stock = stockInfo(part.stock_band);
-    var stockRow = el('div', 'mt-3 text-sm font-semibold text-slate-800 flex items-center gap-1.5');
-    stockRow.appendChild(icon(stock.icon));
-    stockRow.appendChild(el('span', '', 'Availability: ' + stock.text));
-    li.appendChild(stockRow);
-
+  // Compact list. parts-list holds a table on wider screens; CSS stacks each row on phones.
+  function addButton(pn, desc) {
     var inList = requestLines.some(function (line) { return sameKey(line.part_number, pn); });
-    var btn = el('button', 'mt-4 w-full py-2.5 text-sm font-semibold rounded-2xl ' + (inList ? 'border border-slate-900 text-slate-900 bg-white' : 'bg-sky-600 hover:bg-sky-700 text-white'));
+    var btn = el('button', 'inline-flex items-center justify-center px-3 py-1.5 text-xs font-semibold rounded-xl whitespace-nowrap ' + (inList ? 'border border-slate-900 text-slate-900 bg-white' : 'bg-sky-600 hover:bg-sky-700 text-white'));
     btn.type = 'button';
     if (inList) {
       btn.appendChild(icon('fa-solid fa-check mr-1.5'));
@@ -217,9 +183,82 @@
       var err = addLine(pn, 1, false, desc);
       if (err) setManualMsg(err);
       renderCatalog();
+      // Keep keyboard focus on the same part's button after the list redraws.
+      var again = Array.prototype.filter.call($('parts-list').querySelectorAll('button[data-part]'), function (b) {
+        return b.getAttribute('data-part') === pn;
+      })[0];
+      if (again) again.focus();
     });
-    li.appendChild(btn);
-    return li;
+    btn.setAttribute('data-part', pn);
+    return btn;
+  }
+
+  function cell(label, className) {
+    var td = el('td', className || '');
+    if (label) td.setAttribute('data-label', label);
+    return td;
+  }
+
+  function textCell(label, value, className) {
+    var td = cell(label, className);
+    var v = clean(value);
+    td.appendChild(el('span', 'min-w-0 break-words' + (v ? '' : ' text-slate-400'), v || '—'));
+    if (!v) td.lastChild.setAttribute('aria-label', 'Not listed');
+    return td;
+  }
+
+  function partRow(part, showCategory) {
+    var pn = clean(part.part_number);
+    var desc = clean(part.web_description);
+    var tr = el('tr', '');
+
+    var pnTd = cell('', 'parts-pn font-semibold break-words');
+    pnTd.appendChild(el('span', '', pn));
+    tr.appendChild(pnTd);
+
+    tr.appendChild(textCell('Description', desc));
+    tr.appendChild(textCell('Fits', part.fits));
+    if (showCategory) tr.appendChild(textCell('Category', part.category));
+    tr.appendChild(textCell('Lead time', part.lead_time, 'whitespace-nowrap'));
+
+    var stock = stockInfo(part.stock_band);
+    var stTd = cell('Availability', 'whitespace-nowrap');
+    var stWrap = el('span', 'inline-flex items-center gap-1.5 font-medium text-slate-800');
+    stWrap.appendChild(icon(stock.icon));
+    stWrap.appendChild(el('span', '', stock.text));
+    stTd.appendChild(stWrap);
+    tr.appendChild(stTd);
+
+    var actTd = cell('', 'parts-action md:text-right');
+    actTd.appendChild(addButton(pn, desc));
+    tr.appendChild(actTd);
+    return tr;
+  }
+
+  function partsTable(rows, showCategory) {
+    var table = el('table', 'parts-table');
+    table.setAttribute('aria-label', 'Spare parts');
+    var thead = el('thead', '');
+    var hr = el('tr', '');
+    var heads = ['Part number', 'Description', 'Fits'];
+    if (showCategory) heads.push('Category');
+    heads.push('Lead time', 'Availability');
+    heads.forEach(function (h) {
+      var th = el('th', '', h);
+      th.setAttribute('scope', 'col');
+      hr.appendChild(th);
+    });
+    var thAct = el('th', '');
+    thAct.setAttribute('scope', 'col');
+    var sr = el('span', 'sr-only', 'Add to quote request');
+    thAct.appendChild(sr);
+    hr.appendChild(thAct);
+    thead.appendChild(hr);
+    table.appendChild(thead);
+    var tbody = el('tbody', '');
+    rows.forEach(function (p) { tbody.appendChild(partRow(p, showCategory)); });
+    table.appendChild(tbody);
+    return table;
   }
 
   function categoriesFromData() {
@@ -233,18 +272,23 @@
     return out;
   }
 
+  var ALL_CATEGORIES = '__all__';
+
   function fillCategories() {
     var select = $('parts-category');
     var current = select.value;
     select.textContent = '';
-    var all = el('option', '', 'All categories');
-    all.value = '';
-    select.appendChild(all);
+    var placeholder = el('option', '', 'Select a category');
+    placeholder.value = '';
+    select.appendChild(placeholder);
     categoriesFromData().forEach(function (c) {
       var o = el('option', '', c);
       o.value = c;
       select.appendChild(o);
     });
+    var all = el('option', '', 'All categories');
+    all.value = ALL_CATEGORIES;
+    select.appendChild(all);
     select.value = current;
   }
 
@@ -254,20 +298,30 @@
     var status = $('catalog-status');
     var q = clean($('parts-search').value).toLowerCase();
     var cat = $('parts-category').value;
+    list.textContent = '';
+
+    // Nothing is listed until the visitor picks a category or types a search.
+    if (!cat && !q) {
+      status.textContent = 'Choose a category or search by part number or description.';
+      return;
+    }
+
+    var specificCategory = cat && cat !== ALL_CATEGORIES;
     var terms = q ? q.split(' ') : [];
     var shown = catalog.filter(function (p) {
-      if (cat && clean(p.category) !== cat) return false;
+      if (specificCategory && clean(p.category) !== cat) return false;
       if (!terms.length) return true;
       var hay = [p.part_number, p.web_description, p.fits, p.category].map(clean).join(' ').toLowerCase();
       return terms.every(function (t) { return hay.indexOf(t) !== -1; });
     });
-    list.textContent = '';
-    shown.forEach(function (p) { list.appendChild(partCard(p)); });
     if (shown.length === 0) {
-      status.textContent = 'No parts match your search. Try different words, or type the part you need in the quote request.';
-    } else {
-      status.textContent = 'Showing ' + shown.length + ' of ' + catalog.length + ' part' + (catalog.length === 1 ? '' : 's') + '.';
+      status.textContent = 'No parts match. Try different words or another category, or type the part you need in the quote request.';
+      return;
     }
+    // Category is left off each row when one category is selected.
+    list.appendChild(partsTable(shown, !specificCategory));
+    status.textContent = 'Showing ' + shown.length + ' part' + (shown.length === 1 ? '' : 's') +
+      (specificCategory ? ' in ' + cat : '') + '.';
   }
 
   function showUnavailable() {
