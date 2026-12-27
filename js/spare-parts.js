@@ -12,6 +12,9 @@
   var CATALOG_COLUMNS = 'part_number,web_description,fits,category,lead_time,stock_band,photo_on_website,photo_path';
   var CATALOG_URL = SUPABASE_URL + '/rest/v1/storefront_parts?select=' + CATALOG_COLUMNS + '&order=category.asc,part_number.asc';
   var SUBMIT_URL = SUPABASE_URL + '/functions/v1/submit-web-quote-request';
+  // Cloudflare Turnstile public site key. Leave blank until Turnstile is set up;
+  // when blank, the widget stays hidden and the server skips Turnstile until TURNSTILE_SECRET_KEY is set.
+  var TURNSTILE_SITE_KEY = '';
 
   var STORAGE_KEY = 'inmar_spare_parts_quote_request_v1';
   var MAX_LINES = 40;
@@ -23,6 +26,53 @@
   var catalog = [];
   var catalogState = 'loading'; // loading | ready | empty | unavailable
   var requestLines = [];
+  var pendingRequestId = null;
+  var turnstileToken = '';
+  var turnstileWidgetId = null;
+
+  function generateRequestId() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return window.crypto.randomUUID();
+    }
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      var r = Math.floor(Math.random() * 16);
+      var v = c === 'x' ? r : ((r & 0x3) | 0x8);
+      return v.toString(16);
+    });
+  }
+
+  function clearPendingRequestId() {
+    pendingRequestId = null;
+  }
+
+  function resetTurnstile() {
+    turnstileToken = '';
+    if (window.turnstile && turnstileWidgetId !== null) {
+      try { window.turnstile.reset(turnstileWidgetId); } catch (e) {}
+    }
+  }
+
+  function setupTurnstile() {
+    var box = $('turnstile-container');
+    if (!box || !TURNSTILE_SITE_KEY) return;
+    box.classList.remove('hidden');
+    function mount() {
+      if (!window.turnstile || turnstileWidgetId !== null) return;
+      turnstileWidgetId = window.turnstile.render(box, {
+        sitekey: TURNSTILE_SITE_KEY,
+        callback: function (token) { turnstileToken = String(token || ''); },
+        'expired-callback': function () { turnstileToken = ''; },
+        'error-callback': function () { turnstileToken = ''; }
+      });
+    }
+    if (window.turnstile) { mount(); return; }
+    window.__inmarTurnstileReady = mount;
+    var script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__inmarTurnstileReady';
+    script.async = true;
+    script.defer = true;
+    document.head.appendChild(script);
+  }
 
   function $(id) { return document.getElementById(id); }
 
@@ -74,6 +124,7 @@
   }
 
   function saveRequest() {
+    clearPendingRequestId();
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(requestLines));
     } catch (e) { /* storage blocked: list still works for this visit */ }
@@ -468,27 +519,37 @@
   function setupRequestForm() {
     var form = $('quote-request-form');
     var submit = $('req-submit');
+    form.addEventListener('input', clearPendingRequestId);
+    form.addEventListener('change', clearPendingRequestId);
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       // Read quantities that were edited but not blurred
+      var qtyChanged = false;
       Array.prototype.forEach.call($('request-lines').querySelectorAll('input[type=number]'), function (inp, i) {
-        if (requestLines[i]) requestLines[i].qty = clampQty(inp.value);
+        if (requestLines[i]) {
+          var next = clampQty(inp.value);
+          if (next !== requestLines[i].qty) {
+            requestLines[i].qty = next;
+            qtyChanged = true;
+          }
+        }
       });
-      saveRequest();
+      if (qtyChanged) saveRequest();
 
       var data = readForm(form);
       if (!data.name) { showProblem('Please type your name.'); $('req-name').focus(); return; }
       if (!data.email || !looksLikeEmail(data.email)) { showProblem('Please type a valid email address.'); $('req-email').focus(); return; }
       if (requestLines.length === 0) { showProblem('Add at least one part to your quote request.'); $('manual-part').focus(); return; }
-
-      var notes = data.notes;
-      var typed = requestLines.filter(function (l) { return l.manual; });
-      if (typed.length) {
-        var extra = 'Parts typed in by the customer: ' + typed.map(function (l) { return l.part_number + ' x ' + l.qty; }).join('; ');
-        notes = notes ? notes + '\n\n' + extra : extra;
+      if (TURNSTILE_SITE_KEY && !turnstileToken) {
+        showProblem('Please complete the verification check before sending.');
+        return;
       }
 
+      if (!pendingRequestId) pendingRequestId = generateRequestId();
+
       var body = {
+        client_request_id: pendingRequestId,
+        turnstile_token: turnstileToken || undefined,
         name: data.name,
         company: data.company,
         email: data.email,
@@ -496,9 +557,11 @@
         vessel_model: data.vessel_model,
         serial_number: data.serial_number,
         tax_exempt_number: data.tax_exempt_number,
-        notes: notes.slice(0, 2000),
+        notes: data.notes.slice(0, 2000),
         website: data.website,
-        lines: requestLines.map(function (l) { return { part_number: l.part_number, qty: clampQty(l.qty) }; })
+        lines: requestLines.map(function (l) {
+          return { part_number: l.part_number, qty: clampQty(l.qty), manual: l.manual === true };
+        })
       };
 
       submit.disabled = true;
@@ -519,6 +582,7 @@
         });
       }).then(function (r) {
         if (timer) clearTimeout(timer);
+        resetTurnstile();
         if (r.ok && r.payload && r.payload.ok === true) {
           requestLines = [];
           saveRequest();
@@ -530,13 +594,16 @@
         }
         var reason = '';
         if (r.status === 429) reason = 'Too many requests were sent recently.';
-        else if (r.status === 400 && r.payload && typeof r.payload.error === 'string') {
+        else if (r.status === 503 && r.payload && r.payload.paused === true) {
+          reason = clean(r.payload.error || 'Website quote requests are temporarily paused.').slice(0, 200);
+        } else if (r.status === 400 && r.payload && typeof r.payload.error === 'string') {
           // Server messages are plain text written for customers.
           reason = clean(r.payload.error).slice(0, 200);
         }
         showFallback(data, reason);
       }).catch(function () {
         if (timer) clearTimeout(timer);
+        resetTurnstile();
         showFallback(data, '');
       }).then(function () {
         submit.disabled = false;
@@ -551,6 +618,7 @@
     renderRequest();
     setupManualForm();
     setupRequestForm();
+    setupTurnstile();
     $('parts-search').addEventListener('input', renderCatalog);
     $('parts-category').addEventListener('change', renderCatalog);
     loadCatalog();
