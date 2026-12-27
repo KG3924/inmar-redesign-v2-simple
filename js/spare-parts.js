@@ -9,7 +9,7 @@
   // Public browser config (same public key the parts app ships). Never a service-role key.
   var SUPABASE_URL = 'https://tlxioipgywozonrgjvvs.supabase.co';
   var SUPABASE_PUBLIC_KEY = 'sb_publishable_UIhXT6BJLiMU_-eV13RRyA_T5b89806';
-  var CATALOG_COLUMNS = 'part_number,web_description,fits,category,lead_time,stock_band,photo_on_website,photo_path';
+  var CATALOG_COLUMNS = 'part_number,web_description,fits,category,lead_time,stock_band,photo_on_website';
   var CATALOG_URL = SUPABASE_URL + '/rest/v1/storefront_parts?select=' + CATALOG_COLUMNS + '&order=category.asc,part_number.asc';
   var SUBMIT_URL = SUPABASE_URL + '/functions/v1/submit-web-quote-request';
   // Cloudflare Turnstile public site key. Leave blank until Turnstile is set up;
@@ -432,7 +432,11 @@
   }
 
   // ---------- Submit ----------
-  function looksLikeEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
+  // Same strict check as the server. The server is still the real gate.
+  function looksLikeEmail(v) {
+    var s = String(v || '').trim();
+    return s.length > 0 && s.length <= 254 && /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(s);
+  }
 
   function readForm(form) {
     function v(name) { var f = form.elements[name]; return f ? clean(f.value) : ''; }
